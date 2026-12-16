@@ -95,7 +95,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const user = a => `<a href="https://peakd.com/@${esc(a)}" target="_blank" rel="noopener">@${esc(a)}</a>`;
 const day = t => new Date(t).toISOString().slice(0, 10);
 let node = 0, calls = 0;
-function status(msg, pct) { $('status').textContent = msg; if (pct != null) $('progress').style.width = Math.min(100, pct) + '%'; }
+function status(msg, pct) { $('status').innerHTML = msg; if (pct != null) $('progress').style.width = Math.min(100, pct) + '%'; }
 async function rpc(method, params) {
   let last;
   for (let i = 0; i < NODES.length * 2; i++) {
@@ -174,8 +174,70 @@ async function draw(tickets, seed, k) {
   return won;
 }
 
+// ---- fast path: standings precomputed on the VPS (Hive API + HAFSQL) and published as board.json ----------
+async function fromBoard() {
+  if (Q.get('live') === '1' || Q.get('start') || Q.get('contest')) return false;     // test/live mode: count in the browser
+  let b;
+  try { const r = await fetch('board.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return false; b = await r.json(); }
+  catch (e) { return false; }
+  const age = Date.now() - Date.parse(b.updated);
+  if (!(age < 3 * 3600e3)) return false;                                               // older than 3 hours: count live
+  const now = Date.now();
+  const weeks = b.weeks.map(w => ({ n: w.n, s: w.s, e: w.e, done: w.e <= now - 5 * 60e3, canWin: new Set(w.canWin) }));
+  const rows = {}, bonusLog = [];
+  for (const w of b.weeks) {
+    for (const [a, n] of Object.entries(w.count)) if (n > 0 || rows[a]) (rows[a] = rows[a] || {})[w.n] = n;
+    for (const a of w.witness || []) bonusLog.push([w.n, a, 'Witness vote for @hive3', 1]);
+    for (const a of w.trail || []) bonusLog.push([w.n, a, 'Follows the @pollenpatron curation trail', TRAIL_POINTS]);
+    for (const d of w.delegations || []) bonusLog.push([w.n, d.account, `${d.hp.toLocaleString('en-US')} HP delegated to the swarm`, d.points]);
+    for (const r of w.referrals || []) bonusLog.push([w.n, r.referrer, `brought @${r.voter} (${r.size}, ${r.hp.toLocaleString('en-US')} HP) to vote @hive3`, r.points]);
+  }
+  const mins = Math.max(1, Math.round(age / 60e3));
+  await finish(weeks, rows, bonusLog, b.excluded || 0,
+    `updated ${mins} min ago on the swarm server (Hive API + HAFSQL) · <a href="?live=1">count live in your browser</a>`);
+  return true;
+}
+
+// ---- render (shared by the fast path and the live count) ---------------------------------------------
+async function finish(weeks, rows, bonusLog, excludedCount, source) {
+  const now = Date.now();
+  // 7. draws of the completed weeks
+  const winners = [];
+  for (const w of weeks.filter(w => w.done)) {
+    status(`Drawing week ${w.n}…`, 90);
+    const b = await blockAfter(w.e);
+    const won = await draw(Object.entries(rows).filter(([a]) => w.canWin.has(a)).map(([a, r]) => [a, r[w.n] || 0]), b.id, WINNERS);
+    winners.push({ w, b, won });
+  }
+
+  // 8. render
+  const list = Object.entries(rows).map(([a, r]) => [a, r, Object.values(r).reduce((s, n) => s + n, 0)]).sort((x, y) => y[2] - x[2] || (x[0] < y[0] ? -1 : 1));
+  const wins = new Map(); for (const x of winners) for (const v of x.won) wins.set(v.account, (wins.get(v.account) || 0) + 1);
+  $('board').innerHTML = list.length ? `<table><thead><tr><th>#</th><th>Pollinator</th>${weeks.map(w => `<th>Week ${w.n}${w.done ? '' : '<span class="pill live">live</span>'}</th>`).join('')}<th>Total</th></tr></thead><tbody>` +
+    list.map(([a, r, t], i) => `<tr class="${i < 3 ? 'top' : ''}"><td>${i + 1}</td><td>${user(a)}${wins.has(a) ? ' 🏆'.repeat(wins.get(a)) : ''}${weeks[weeks.length - 1].canWin.has(a) ? ' <span class="pill" title="Reblogged a swarm post this week: in the draw">🔁 in the draw</span>' : ''}</td>${weeks.map(w => `<td>${r[w.n] || 0}</td>`).join('')}<td class="total">${t}</td></tr>`).join('') +
+    '</tbody></table>' : '<p class="muted">No points yet this season: remember the weekly reblog of a swarm post!</p>';
+  if (winners.length) {
+    $('winners').hidden = false;
+    $('winnerGrid').innerHTML = winners.map(x => `<div class="win"><b>Week ${x.w.n}</b> · ${day(x.w.s)} → ${day(x.w.e - 1000)}<br>` +
+      (x.won.length ? x.won.map((v, i) => `${i + 1}. ${user(v.account)} <span class="muted">ticket ${v.ticket} of ${v.of}</span>`).join('<br>') : '<span class="muted">No points that week.</span>') +
+      `<br><span class="muted">Block <a href="https://hiveblocks.com/b/${x.b.num}" target="_blank" rel="noopener">#${x.b.num}</a> · <code>${x.b.id}</code></span></div>`).join('');
+  }
+  if (bonusLog.length) {
+    $('bonusCard').hidden = false;
+    $('bonus').innerHTML = '<table><thead><tr><th>Week</th><th>Pollinator</th><th>Why</th><th>Points</th></tr></thead><tbody>' +
+      bonusLog.sort((x, y) => x[0] - y[0]).map(([w, a, why, n]) => `<tr><td>${w}</td><td>${user(a)}</td><td style="text-align:left;white-space:normal">${esc(why)}</td><td>+${n}</td></tr>`).join('') + '</tbody></table>';
+  }
+  const excluded = excludedCount;
+  const inDraw = weeks[weeks.length - 1].canWin.size;
+  const next = new Date(Math.min(SEASON_START + WEEKS * WEEK, SEASON_START + Math.ceil((now - SEASON_START) / WEEK) * WEEK) + 30 * 60e3);
+  status(`${Object.keys(rows).length} pollinators with points · ${inDraw} in this week's draw (weekly reblog done)` + (excluded ? ` · ${excluded} supporters not counted (reputation/age/activity rules)` : '') +
+    ` · ${source} · next official count ${next.toUTCString().slice(0, 22)} UTC`, 100);
+}
+
 // ---- main -----------------------------------------------------------------------------------------------
 (async () => {
+  status('Loading the leaderboard…', 10);
+  if (await fromBoard()) return;
   const now = Date.now();
   if (now < SEASON_START) { status(`The season starts on ${day(SEASON_START)} (UTC).`, 100); return; }
   const nWeeks = Math.min(WEEKS, Math.ceil((now - SEASON_START) / WEEK));
@@ -295,39 +357,8 @@ async function draw(tickets, seed, k) {
       bonusLog.push([w.n, r.referrer, `brought @${r.voter} (${r.size}, ${Math.round(r.hp).toLocaleString('en-US')} HP) to vote @hive3`, r.points]);
     }
   }
-
-  // 7. draws of the completed weeks
-  const winners = [];
-  for (const w of weeks.filter(w => w.done)) {
-    status(`Drawing week ${w.n}…`, 90);
-    const b = await blockAfter(w.e);
-    const won = await draw(Object.entries(rows).filter(([a]) => w.canWin.has(a)).map(([a, r]) => [a, r[w.n] || 0]), b.id, WINNERS);
-    winners.push({ w, b, won });
-  }
-
-  // 8. render
-  const list = Object.entries(rows).map(([a, r]) => [a, r, Object.values(r).reduce((s, n) => s + n, 0)]).sort((x, y) => y[2] - x[2] || (x[0] < y[0] ? -1 : 1));
-  const wins = new Map(); for (const x of winners) for (const v of x.won) wins.set(v.account, (wins.get(v.account) || 0) + 1);
-  $('board').innerHTML = list.length ? `<table><thead><tr><th>#</th><th>Pollinator</th>${weeks.map(w => `<th>Week ${w.n}${w.done ? '' : '<span class="pill live">live</span>'}</th>`).join('')}<th>Total</th></tr></thead><tbody>` +
-    list.map(([a, r, t], i) => `<tr class="${i < 3 ? 'top' : ''}"><td>${i + 1}</td><td>${user(a)}${wins.has(a) ? ' 🏆'.repeat(wins.get(a)) : ''}${weeks[weeks.length - 1].canWin.has(a) ? ' <span class="pill" title="Reblogged a swarm post this week: in the draw">🔁 in the draw</span>' : ''}</td>${weeks.map(w => `<td>${r[w.n] || 0}</td>`).join('')}<td class="total">${t}</td></tr>`).join('') +
-    '</tbody></table>' : '<p class="muted">No points yet this season: remember the weekly reblog of a swarm post!</p>';
-  if (winners.length) {
-    $('winners').hidden = false;
-    $('winnerGrid').innerHTML = winners.map(x => `<div class="win"><b>Week ${x.w.n}</b> · ${day(x.w.s)} → ${day(x.w.e - 1000)}<br>` +
-      (x.won.length ? x.won.map((v, i) => `${i + 1}. ${user(v.account)} <span class="muted">ticket ${v.ticket} of ${v.of}</span>`).join('<br>') : '<span class="muted">No points that week.</span>') +
-      `<br><span class="muted">Block <a href="https://hiveblocks.com/b/${x.b.num}" target="_blank" rel="noopener">#${x.b.num}</a> · <code>${x.b.id}</code></span></div>`).join('');
-  }
-  if (bonusLog.length) {
-    $('bonusCard').hidden = false;
-    $('bonus').innerHTML = '<table><thead><tr><th>Week</th><th>Pollinator</th><th>Why</th><th>Points</th></tr></thead><tbody>' +
-      bonusLog.sort((x, y) => x[0] - y[0]).map(([w, a, why, n]) => `<tr><td>${w}</td><td>${user(a)}</td><td style="text-align:left;white-space:normal">${esc(why)}</td><td>+${n}</td></tr>`).join('') + '</tbody></table>';
-  }
-  const excluded = names.length - Object.keys(rows).length;
-  const inDraw = weeks[weeks.length - 1].canWin.size;
-  const next = new Date(Math.min(SEASON_START + WEEKS * WEEK, SEASON_START + Math.ceil((now - SEASON_START) / WEEK) * WEEK) + 30 * 60e3);
-  status(`${Object.keys(rows).length} pollinators with points · ${inDraw} in this week's draw (weekly reblog done)` + (excluded ? ` · ${excluded} supporters not counted (reputation/age/activity rules)` : '') +
-    ` · updated ${new Date().toUTCString().slice(5, 22)} UTC · next official count ${next.toUTCString().slice(0, 22)} UTC`, 100);
-})().catch(e => status('Could not read the chain right now: ' + e.message + '. Reload the page in a minute.', 100));
+  await finish(weeks, rows, bonusLog, names.length - Object.keys(rows).length, `counted live in your browser · ${new Date().toUTCString().slice(5, 22)} UTC`);
+})().catch(e => status('Could not read the chain right now: ' + esc(e.message) + '. Reload the page in a minute.', 100));
 </script>
 </body>
 </html>
