@@ -358,7 +358,7 @@ async function finish(weeks, rows, bonusLog, excludedCount, source) {
   const list = Object.entries(rows).map(([a, r]) => [a, r, Object.values(r).reduce((s, n) => s + n, 0)]).sort((x, y) => y[2] - x[2] || (x[0] < y[0] ? -1 : 1));
   const wins = new Map(); for (const x of winners) for (const v of x.won) wins.set(v.account, (wins.get(v.account) || 0) + 1);
   $('board').innerHTML = list.length ? `<table><thead><tr><th>#</th><th>${t('th_poll')}</th>${weeks.map(w => `<th>${t('th_week', { n: w.n })}${w.done ? '' : `<span class="pill live">${t('live')}</span>`}</th>`).join('')}<th>${t('th_total')}</th></tr></thead><tbody>` +
-    list.map(([a, r, t], i) => `<tr class="${i < 3 ? 'top' : ''}"><td>${i + 1}</td><td>${user(a)}${wins.has(a) ? ' 🏆'.repeat(wins.get(a)) : ''}${weeks[weeks.length - 1].canWin.has(a) ? ` <span class="pill" title="${t('in_draw_title')}">${t('in_draw')}</span>` : ''}</td>${weeks.map(w => `<td>${r[w.n] || 0}</td>`).join('')}<td class="total">${t}</td></tr>`).join('') +
+    list.map(([a, r, tot], i) => `<tr class="${i < 3 ? 'top' : ''}"><td>${i + 1}</td><td>${user(a)}${wins.has(a) ? ' 🏆'.repeat(wins.get(a)) : ''}${weeks[weeks.length - 1].canWin.has(a) ? ` <span class="pill" title="${t('in_draw_title')}">${t('in_draw')}</span>` : ''}</td>${weeks.map(w => `<td>${r[w.n] || 0}</td>`).join('')}<td class="total">${tot}</td></tr>`).join('') +
     '</tbody></table>' : `<p class="muted">${t('no_points')}</p>`;
   if (winners.length) {
     $('winners').hidden = false;
