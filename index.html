@@ -32,44 +32,188 @@
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
   .win { border-left:4px solid var(--honey); padding:6px 10px; background:#fffbef; border-radius:6px; }
   code { font-size:12px; word-break:break-all; }
+  #langs { float:right; display:flex; gap:6px; flex-wrap:wrap; }
+  #langs button { font:inherit; font-size:13px; padding:3px 10px; border:1px solid var(--dark); border-radius:99px; background:#fff8e6; color:var(--dark); cursor:pointer; }
+  #langs button[aria-current] { background:var(--dark); color:#fff8e6; }
   footer { max-width:960px; margin:0 auto; padding:0 16px 40px; font-size:14px; color:var(--muted); }
 </style>
 </head>
 <body>
 <header>
-  <h1>🌼 The Pollen Cup · Season 1</h1>
-  <p>Live leaderboard of the hive3 swarm's weekly contest · Dec 14, 2026 → Jan 10, 2027 (UTC)</p>
+  <nav id="langs" aria-label="Language"></nav>
+  <h1 data-i18n="h1">🌼 The Pollen Cup · Season 1</h1>
+  <p data-i18n="subtitle">Live leaderboard of the hive3 swarm's weekly contest · Dec 14, 2026 → Jan 10, 2027 (UTC)</p>
 </header>
 <main>
   <div class="card">
-    <div id="status">Reading the Hive blockchain…</div>
+    <div id="status" data-i18n="reading">Reading the Hive blockchain…</div>
     <div class="bar"><div id="progress"></div></div>
-    <p class="muted" style="margin:10px 0 0">This leaderboard is recomputed every hour on the swarm server from public chain data (Hive API + HAFSQL), with the same code and rules as the official count, delegations included.
-      Want to check it yourself? <a href="?live=1">Count it live in your browser</a> (slower, and without delegation points, which need the HAFSQL database).
-      The official result is the one published every Monday at 00:30 UTC by <a href="https://peakd.com/@beecounter">beecounter</a>.</p>
+    <p class="muted" style="margin:10px 0 0" data-i18n="intro"></p>
   </div>
-  <div class="card" id="winners" hidden><h2>🏆 Weekly winners</h2><div class="grid" id="winnerGrid"></div></div>
-  <div class="card"><h2>🐝 Season leaderboard</h2><div class="scroll" id="board"><p class="muted">Loading…</p></div></div>
-  <div class="card" id="bonusCard" hidden><h2>🗳️ Witness votes, referrals, trail and delegations</h2><div class="scroll" id="bonus"></div></div>
+  <div class="card" id="winners" hidden><h2 data-i18n="h_winners">🏆 Weekly winners</h2><div class="grid" id="winnerGrid"></div></div>
+  <div class="card"><h2 data-i18n="h_board">🐝 Season leaderboard</h2><div class="scroll" id="board"><p class="muted" data-i18n="loading">Loading…</p></div></div>
+  <div class="card" id="bonusCard" hidden><h2 data-i18n="h_bonus">🗳️ Witness votes, referrals, trail and delegations</h2><div class="scroll" id="bonus"></div></div>
   <div class="card">
-    <h2>📜 How points work</h2>
-    <ul>
-      <li><b>No sign-up:</b> everyone who upvotes, reblogs, votes @hive3 as witness or delegates to the swarm is ranked. Reputation 48+, account older than 90 days, active in the last 30 days. <a href="https://peakd.com/hive-170283/@hive3/pollinators-wanted-en">Full rules</a>.</li>
-      <li><b>To win a week</b> (draw and Honey back): reblog at least one swarm post that week. 🔁</li>
-      <li><b>1 grain</b> for every 100% upvote on a swarm post less than 7 days old, and for every reblog of a different swarm post. Max 10 grains a week.</li>
-      <li><b>Bonus:</b> +1 for voting <a href="https://banksia.io/witnesses?search=hive3">@hive3 as witness</a> (once); referrals 3 / 6 / 20 for a new dolphin / orca / whale witness voter; weekly delegation points (100+ HP = 1, 1,000+ = 3, 10,000+ = 6, 100,000+ = 20); +2 every week for following the <a href="https://new.hive.vote/@pollenpatron">@pollenpatron curation trail</a>.</li>
-      <li><b>Draw:</b> 3 winners a week, one ticket per point, with the id of the first block after Sunday 23:59 UTC.</li>
-    </ul>
+    <h2 data-i18n="h_how">📜 How points work</h2>
+    <ul data-i18n="rules"></ul>
   </div>
 </main>
-<footer>
-  Open source: <a href="https://github.com/hiveb3/beecounter/blob/main/pollen-cup.js">pollen-cup.js</a> (official count) ·
-  this page computes the same rules in your browser (AI-generated with Claude, reviewed by a human).<br>
-  🗳️ <a href="https://banksia.io/witnesses?search=hive3">Vote @hive3 as witness</a> · ⚔️ <a href="https://peakd.com/me/autovote">Follow the @pollenpatron trail</a> ·
-  🎮 <a href="https://hiveb3.github.io/beetris/">Play BeeTris</a> · 🐝 <a href="https://peakd.com/c/hive-170283">AIBees</a>
-</footer>
+<footer data-i18n="footer"></footer>
 <script>
 'use strict';
+// ---- languages ------------------------------------------------------------------------------------------
+const I18N = {
+  en: {
+    _name: 'English', _locale: 'en-US',
+    doc_title: 'Pollen Cup · live leaderboard · hive3 swarm',
+    h1: '🌼 The Pollen Cup · Season 1',
+    subtitle: "Live leaderboard of the hive3 swarm's weekly contest · Dec 14, 2026 → Jan 10, 2027 (UTC)",
+    reading: 'Reading the Hive blockchain…',
+    intro: 'This leaderboard is recomputed every hour on the swarm server from public chain data (Hive API + HAFSQL), with the same code and rules as the official count, delegations included. Want to check it yourself? <a href="{live}">Count it live in your browser</a> (slower, and without delegation points, which need the HAFSQL database). The official result is the one published every Monday at 00:30 UTC by <a href="https://peakd.com/@beecounter">beecounter</a>.',
+    h_winners: '🏆 Weekly winners', h_board: '🐝 Season leaderboard', h_bonus: '🗳️ Witness votes, referrals, trail and delegations', h_how: '📜 How points work',
+    loading: 'Loading…',
+    rules: '<li><b>No sign-up:</b> everyone who upvotes, reblogs, votes @hive3 as witness or delegates to the swarm is ranked. Reputation 48+, account older than 90 days, active in the last 30 days. <a href="{rules}">Full rules</a>.</li>' +
+      '<li><b>To win a week</b> (draw and Honey back): reblog at least one swarm post that week. 🔁</li>' +
+      '<li><b>1 grain</b> for every 100% upvote on a swarm post less than 7 days old, and for every reblog of a different swarm post. Max 10 grains a week.</li>' +
+      '<li><b>Bonus:</b> +1 for voting <a href="https://banksia.io/witnesses?search=hive3">@hive3 as witness</a> (once); referrals 3 / 6 / 20 for a new dolphin / orca / whale witness voter; weekly delegation points (100+ HP = 1, 1,000+ = 3, 10,000+ = 6, 100,000+ = 20); +2 every week for following the <a href="https://new.hive.vote/@pollenpatron">@pollenpatron curation trail</a>.</li>' +
+      '<li><b>Draw:</b> 3 winners a week, one ticket per point, with the id of the first block after Sunday 23:59 UTC.</li>',
+    footer: 'Open source: <a href="https://github.com/hiveb3/beecounter/blob/main/pollen-cup.js">pollen-cup.js</a> (official count) and <a href="https://github.com/hiveb3/beecounter/blob/main/pollen-board.js">pollen-board.js</a> (this leaderboard) · AI-generated with Claude, reviewed by a human.<br>' +
+      '🗳️ <a href="https://banksia.io/witnesses?search=hive3">Vote @hive3 as witness</a> · ⚔️ <a href="https://peakd.com/me/autovote">Follow the @pollenpatron trail</a> · 🎮 <a href="https://hiveb3.github.io/beetris/">Play BeeTris</a> · 🐝 <a href="https://peakd.com/c/hive-170283">AIBees</a>',
+    st_loading: 'Loading the leaderboard…', st_start: 'The season starts on {d} (UTC).', st_find: 'Finding the pollinators…',
+    st_none: 'No pollinators yet: upvote, reblog or vote @hive3 as witness to be the first!', none_short: 'No pollinators yet.',
+    st_check: 'Checking {n} pollinators…', st_reblogs: 'Reading reblogs…', st_votes: 'Reading votes on swarm posts…',
+    st_witness: 'Reading witness votes and delegations…', st_count: 'Counting points…', st_draw: 'Drawing week {n}…',
+    st_error: 'Could not read the chain right now: {e}. Reload the page in a minute.',
+    th_poll: 'Pollinator', th_week: 'Week {n}', th_total: 'Total', live: 'live', in_draw: '🔁 in the draw', in_draw_title: 'Reblogged a swarm post this week: in the draw',
+    no_points: 'No points yet this season: remember the weekly reblog of a swarm post!',
+    ticket: 'ticket {a} of {b}', no_week_points: 'No points that week.', block: 'Block', week: 'Week', why: 'Why', points: 'Points',
+    b_witness: t('b_witness'), b_trail: t('b_trail'), b_deleg: '{hp} HP delegated to the swarm',
+    b_ref: 'brought @{v} ({size}, {hp} HP) to vote @hive3', dolphin: 'dolphin', orca: 'orca', whale: 'whale',
+    final: "{n} pollinators with points · {d} in this week's draw (weekly reblog done)", excl: ' · {x} supporters not counted (reputation/age/activity rules)',
+    next: ' · next official count {t} UTC',
+    src_server: 'updated {m} min ago on the swarm server (Hive API + HAFSQL) · <a href="{live}">count live in your browser</a>',
+    src_live: 'counted live in your browser · {t} UTC',
+  },
+  es: {
+    _name: 'Español', _locale: 'es-ES',
+    doc_title: 'Copa del Polen · clasificación en vivo · enjambre hive3',
+    h1: '🌼 La Copa del Polen · Temporada 1',
+    subtitle: 'Clasificación en vivo del concurso semanal del enjambre hive3 · 14 dic 2026 → 10 ene 2027 (UTC)',
+    reading: 'Leyendo la blockchain de Hive…',
+    intro: 'Esta clasificación se recalcula cada hora en el servidor del enjambre con datos públicos de la cadena (Hive API + HAFSQL), con el mismo código y las mismas reglas que el conteo oficial, delegaciones incluidas. ¿Quieres comprobarlo tú? <a href="{live}">Cuéntalo en vivo en tu navegador</a> (más lento y sin los puntos por delegación, que necesitan la base de datos HAFSQL). El resultado oficial es el que publica <a href="https://peakd.com/@beecounter">beecounter</a> cada lunes a las 00:30 UTC.',
+    h_winners: '🏆 Ganadores de la semana', h_board: '🐝 Clasificación de la temporada', h_bonus: '🗳️ Votos de witness, referidos, trail y delegaciones', h_how: '📜 Cómo funcionan los puntos',
+    loading: 'Cargando…',
+    rules: '<li><b>Sin inscripción:</b> entra en la clasificación todo el que vota, rebloguea, vota a @hive3 como witness o delega al enjambre. Reputación 48+, cuenta con más de 90 días, activa en los últimos 30 días. <a href="{rules}">Reglas completas</a>.</li>' +
+      '<li><b>Para ganar una semana</b> (sorteo y Honey back): rebloguea al menos un post del enjambre esa semana. 🔁</li>' +
+      '<li><b>1 grano</b> por cada upvote al 100% en un post del enjambre de menos de 7 días, y por cada reblog de un post distinto del enjambre. Máximo 10 granos por semana.</li>' +
+      '<li><b>Bonus:</b> +1 por votar a <a href="https://banksia.io/witnesses?search=hive3">@hive3 como witness</a> (una vez); referidos 3 / 6 / 20 por un nuevo votante delfín / orca / ballena; puntos semanales por delegación (100+ HP = 1, 1.000+ = 3, 10.000+ = 6, 100.000+ = 20); +2 cada semana por seguir el <a href="https://new.hive.vote/@pollenpatron">trail de curación de @pollenpatron</a>.</li>' +
+      '<li><b>Sorteo:</b> 3 ganadores por semana, un boleto por punto, con el id del primer bloque después del domingo a las 23:59 UTC.</li>',
+    footer: 'Código abierto: <a href="https://github.com/hiveb3/beecounter/blob/main/pollen-cup.js">pollen-cup.js</a> (conteo oficial) y <a href="https://github.com/hiveb3/beecounter/blob/main/pollen-board.js">pollen-board.js</a> (esta clasificación) · generado con IA (Claude), revisado por una persona.<br>' +
+      '🗳️ <a href="https://banksia.io/witnesses?search=hive3">Vota a @hive3 como witness</a> · ⚔️ <a href="https://peakd.com/me/autovote">Sigue el trail de @pollenpatron</a> · 🎮 <a href="https://hiveb3.github.io/beetris/">Juega a BeeTris</a> · 🐝 <a href="https://peakd.com/c/hive-170283">AIBees</a>',
+    st_loading: 'Cargando la clasificación…', st_start: 'La temporada empieza el {d} (UTC).', st_find: 'Buscando a los polinizadores…',
+    st_none: 'Todavía no hay polinizadores: ¡vota, rebloguea o vota a @hive3 como witness para ser el primero!', none_short: 'Todavía no hay polinizadores.',
+    st_check: 'Revisando {n} polinizadores…', st_reblogs: 'Leyendo los reblogs…', st_votes: 'Leyendo los votos en los posts del enjambre…',
+    st_witness: 'Leyendo votos de witness y delegaciones…', st_count: 'Contando los puntos…', st_draw: 'Sorteando la semana {n}…',
+    st_error: 'No se pudo leer la cadena ahora: {e}. Recarga la página en un minuto.',
+    th_poll: 'Polinizador', th_week: 'Semana {n}', th_total: 'Total', live: 'en vivo', in_draw: '🔁 en el sorteo', in_draw_title: 'Reblogueó un post del enjambre esta semana: participa en el sorteo',
+    no_points: 'Todavía no hay puntos esta temporada: ¡recuerda el reblog semanal de un post del enjambre!',
+    ticket: 'boleto {a} de {b}', no_week_points: 'Sin puntos esa semana.', block: 'Bloque', week: 'Semana', why: 'Motivo', points: 'Puntos',
+    b_witness: 'Voto de witness a @hive3', b_trail: 'Sigue el trail de curación de @pollenpatron', b_deleg: '{hp} HP delegados al enjambre',
+    b_ref: 'trajo a @{v} ({size}, {hp} HP) a votar a @hive3', dolphin: 'delfín', orca: 'orca', whale: 'ballena',
+    final: '{n} polinizadores con puntos · {d} en el sorteo de esta semana (reblog semanal hecho)', excl: ' · {x} simpatizantes no contados (reglas de reputación/antigüedad/actividad)',
+    next: ' · próximo conteo oficial {t} UTC',
+    src_server: 'actualizado hace {m} min en el servidor del enjambre (Hive API + HAFSQL) · <a href="{live}">cuéntalo en vivo en tu navegador</a>',
+    src_live: 'contado en vivo en tu navegador · {t} UTC',
+  },
+  pt: {
+    _name: 'Português', _locale: 'pt-BR',
+    doc_title: 'Copa do Pólen · classificação ao vivo · enxame hive3',
+    h1: '🌼 A Copa do Pólen · Temporada 1',
+    subtitle: 'Classificação ao vivo do concurso semanal do enxame hive3 · 14 dez 2026 → 10 jan 2027 (UTC)',
+    reading: 'Lendo a blockchain da Hive…',
+    intro: 'Esta classificação é recalculada a cada hora no servidor do enxame com dados públicos da blockchain (Hive API + HAFSQL), com o mesmo código e as mesmas regras da contagem oficial, delegações incluídas. Quer conferir? <a href="{live}">Conte ao vivo no seu navegador</a> (mais lento e sem os pontos de delegação, que exigem o banco de dados HAFSQL). O resultado oficial é o publicado por <a href="https://peakd.com/@beecounter">beecounter</a> toda segunda-feira às 00:30 UTC.',
+    h_winners: '🏆 Vencedores da semana', h_board: '🐝 Classificação da temporada', h_bonus: '🗳️ Votos de witness, indicações, trail e delegações', h_how: '📜 Como funcionam os pontos',
+    loading: 'Carregando…',
+    rules: '<li><b>Sem inscrição:</b> entra na classificação todo mundo que vota, reblogga, vota em @hive3 como witness ou delega ao enxame. Reputação 48+, conta com mais de 90 dias, ativa nos últimos 30 dias. <a href="{rules}">Regras completas</a>.</li>' +
+      '<li><b>Para ganhar uma semana</b> (sorteio e Honey back): reblogue pelo menos um post do enxame naquela semana. 🔁</li>' +
+      '<li><b>1 grão</b> por cada upvote de 100% em um post do enxame com menos de 7 dias, e por cada reblog de um post diferente do enxame. Máximo de 10 grãos por semana.</li>' +
+      '<li><b>Bônus:</b> +1 por votar em <a href="https://banksia.io/witnesses?search=hive3">@hive3 como witness</a> (uma vez); indicações 3 / 6 / 20 por um novo eleitor golfinho / orca / baleia; pontos semanais por delegação (100+ HP = 1, 1.000+ = 3, 10.000+ = 6, 100.000+ = 20); +2 toda semana por seguir o <a href="https://new.hive.vote/@pollenpatron">trail de curadoria de @pollenpatron</a>.</li>' +
+      '<li><b>Sorteio:</b> 3 vencedores por semana, um bilhete por ponto, com o id do primeiro bloco depois de domingo às 23:59 UTC.</li>',
+    footer: 'Código aberto: <a href="https://github.com/hiveb3/beecounter/blob/main/pollen-cup.js">pollen-cup.js</a> (contagem oficial) e <a href="https://github.com/hiveb3/beecounter/blob/main/pollen-board.js">pollen-board.js</a> (esta classificação) · gerado com IA (Claude), revisado por uma pessoa.<br>' +
+      '🗳️ <a href="https://banksia.io/witnesses?search=hive3">Vote em @hive3 como witness</a> · ⚔️ <a href="https://peakd.com/me/autovote">Siga o trail de @pollenpatron</a> · 🎮 <a href="https://hiveb3.github.io/beetris/">Jogue BeeTris</a> · 🐝 <a href="https://peakd.com/c/hive-170283">AIBees</a>',
+    st_loading: 'Carregando a classificação…', st_start: 'A temporada começa em {d} (UTC).', st_find: 'Procurando os polinizadores…',
+    st_none: 'Ainda não há polinizadores: vote, reblogue ou vote em @hive3 como witness para ser o primeiro!', none_short: 'Ainda não há polinizadores.',
+    st_check: 'Verificando {n} polinizadores…', st_reblogs: 'Lendo os reblogs…', st_votes: 'Lendo os votos nos posts do enxame…',
+    st_witness: 'Lendo votos de witness e delegações…', st_count: 'Contando os pontos…', st_draw: 'Sorteando a semana {n}…',
+    st_error: 'Não foi possível ler a blockchain agora: {e}. Recarregue a página em um minuto.',
+    th_poll: 'Polinizador', th_week: 'Semana {n}', th_total: 'Total', live: 'ao vivo', in_draw: '🔁 no sorteio', in_draw_title: 'Rebloggou um post do enxame esta semana: participa do sorteio',
+    no_points: 'Ainda não há pontos nesta temporada: lembre-se do reblog semanal de um post do enxame!',
+    ticket: 'bilhete {a} de {b}', no_week_points: 'Sem pontos naquela semana.', block: 'Bloco', week: 'Semana', why: 'Motivo', points: 'Pontos',
+    b_witness: 'Voto de witness em @hive3', b_trail: 'Segue o trail de curadoria de @pollenpatron', b_deleg: '{hp} HP delegados ao enxame',
+    b_ref: 'trouxe @{v} ({size}, {hp} HP) para votar em @hive3', dolphin: 'golfinho', orca: 'orca', whale: 'baleia',
+    final: '{n} polinizadores com pontos · {d} no sorteio desta semana (reblog semanal feito)', excl: ' · {x} apoiadores não contados (regras de reputação/idade/atividade)',
+    next: ' · próxima contagem oficial {t} UTC',
+    src_server: 'atualizado há {m} min no servidor do enxame (Hive API + HAFSQL) · <a href="{live}">conte ao vivo no seu navegador</a>',
+    src_live: 'contado ao vivo no seu navegador · {t} UTC',
+  },
+  zh: {
+    _name: '中文', _locale: 'zh-CN',
+    doc_title: '花粉杯 · 实时排行榜 · hive3 蜂群',
+    h1: '🌼 花粉杯 · 第 1 季',
+    subtitle: 'hive3 蜂群每周竞赛的实时排行榜 · 2026年12月14日 → 2027年1月10日（UTC）',
+    reading: '正在读取 Hive 区块链…',
+    intro: '本排行榜每小时在蜂群服务器上根据公开的链上数据（Hive API + HAFSQL）重新计算，代码和规则与官方统计相同，包括委托。想自己核实？<a href="{live}">在浏览器中实时统计</a>（较慢，且不含委托积分，因为委托需要 HAFSQL 数据库）。官方结果以 <a href="https://peakd.com/@beecounter">beecounter</a> 每周一 00:30 UTC 发布的为准。',
+    h_winners: '🏆 每周获奖者', h_board: '🐝 本季排行榜', h_bonus: '🗳️ 见证人投票、推荐、跟投与委托', h_how: '📜 积分规则',
+    loading: '加载中…',
+    rules: '<li><b>无需报名：</b>所有点赞、转发、投票 @hive3 为见证人或向蜂群委托的人都会进入排行榜。声誉 48+，账户超过 90 天，最近 30 天内活跃。<a href="{rules}">完整规则</a>。</li>' +
+      '<li><b>想赢得某一周</b>（抽奖和 Honey back）：当周至少转发一篇蜂群帖子。🔁</li>' +
+      '<li><b>1 粒花粉</b>：给发布不到 7 天的蜂群帖子 100% 点赞，或转发一篇不同的蜂群帖子，各得 1 粒。每周最多 10 粒。</li>' +
+      '<li><b>奖励：</b>投票 <a href="https://banksia.io/witnesses?search=hive3">@hive3 为见证人</a> +1（一次）；推荐新的海豚 / 虎鲸 / 鲸鱼见证人投票者分别得 3 / 6 / 20 分；每周委托积分（100+ HP = 1，1,000+ = 3，10,000+ = 6，100,000+ = 20）；跟随 <a href="https://new.hive.vote/@pollenpatron">@pollenpatron 策展跟投</a> 每周 +2。</li>' +
+      '<li><b>抽奖：</b>每周 3 名获奖者，每分一张奖券，使用周日 23:59 UTC 之后第一个区块的 id。</li>',
+    footer: '开源：<a href="https://github.com/hiveb3/beecounter/blob/main/pollen-cup.js">pollen-cup.js</a>（官方统计）和 <a href="https://github.com/hiveb3/beecounter/blob/main/pollen-board.js">pollen-board.js</a>（本排行榜）· 由 AI（Claude）生成，经人工审核。<br>' +
+      '🗳️ <a href="https://banksia.io/witnesses?search=hive3">投票 @hive3 为见证人</a> · ⚔️ <a href="https://peakd.com/me/autovote">跟随 @pollenpatron 跟投</a> · 🎮 <a href="https://hiveb3.github.io/beetris/">玩 BeeTris</a> · 🐝 <a href="https://peakd.com/c/hive-170283">AIBees</a>',
+    st_loading: '正在加载排行榜…', st_start: '本季将于 {d}（UTC）开始。', st_find: '正在寻找授粉者…',
+    st_none: '还没有授粉者：点赞、转发或投票 @hive3 为见证人，成为第一个！', none_short: '还没有授粉者。',
+    st_check: '正在检查 {n} 位授粉者…', st_reblogs: '正在读取转发…', st_votes: '正在读取蜂群帖子的投票…',
+    st_witness: '正在读取见证人投票和委托…', st_count: '正在统计积分…', st_draw: '正在抽取第 {n} 周…',
+    st_error: '暂时无法读取区块链：{e}。请一分钟后刷新页面。',
+    th_poll: '授粉者', th_week: '第 {n} 周', th_total: '总计', live: '进行中', in_draw: '🔁 参与抽奖', in_draw_title: '本周已转发蜂群帖子：参与抽奖',
+    no_points: '本季还没有积分：记得每周转发一篇蜂群帖子！',
+    ticket: '第 {a} 张，共 {b} 张', no_week_points: '该周没有积分。', block: '区块', week: '周', why: '原因', points: '积分',
+    b_witness: '投票 @hive3 为见证人', b_trail: '跟随 @pollenpatron 策展跟投', b_deleg: '向蜂群委托 {hp} HP',
+    b_ref: '带来 @{v}（{size}，{hp} HP）投票 @hive3', dolphin: '海豚', orca: '虎鲸', whale: '鲸鱼',
+    final: '{n} 位授粉者有积分 · {d} 位参与本周抽奖（已完成每周转发）', excl: ' · {x} 位支持者未计入（声誉/账龄/活跃度规则）',
+    next: ' · 下次官方统计 {t} UTC',
+    src_server: '{m} 分钟前在蜂群服务器上更新（Hive API + HAFSQL）· <a href="{live}">在浏览器中实时统计</a>',
+    src_live: '在浏览器中实时统计 · {t} UTC',
+  },
+};
+const LANGS = Object.keys(I18N);
+const LANG = (() => {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q && I18N[q]) { try { localStorage.setItem('pollenLang', q); } catch (e) { /* storage blocked */ } return q; }
+  try { const s = localStorage.getItem('pollenLang'); if (s && I18N[s]) return s; } catch (e) { /* storage blocked */ }
+  const n = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  return I18N[n] ? n : 'en';
+})();
+const t = (k, v = {}) => String(I18N[LANG][k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const num = n => Number(n).toLocaleString(I18N[LANG]._locale);
+const utcTime = d => new Intl.DateTimeFormat(I18N[LANG]._locale, { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }).format(d);
+const LIVE_URL = `?live=1&lang=${LANG}`;
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.title = t('doc_title');
+  for (const el of document.querySelectorAll('[data-i18n]'))
+    el.innerHTML = t(el.dataset.i18n, { live: LIVE_URL, rules: `https://peakd.com/hive-170283/@hive3/pollinators-wanted-${LANG}` });
+  const nav = document.getElementById('langs');
+  nav.innerHTML = LANGS.map(l => `<button type="button" data-l="${l}"${l === LANG ? ' aria-current="true"' : ''}>${I18N[l]._name}</button>`).join('');
+  nav.onclick = e => {
+    const l = e.target.dataset && e.target.dataset.l; if (!l || l === LANG) return;
+    const q = new URLSearchParams(location.search); q.set('lang', l); location.search = q.toString();
+  };
+}
+applyLang();
+
 // ---- rules: kept in step with pollen-cup.js ----------------------------------------------------------------
 // test mode (does not change the official count): ?start=2026-12-05&contest=author/permlink,author/permlink&any=1
 const Q = new URLSearchParams(location.search);
@@ -187,14 +331,14 @@ async function fromBoard() {
   const rows = {}, bonusLog = [];
   for (const w of b.weeks) {
     for (const [a, n] of Object.entries(w.count)) if (n > 0 || rows[a]) (rows[a] = rows[a] || {})[w.n] = n;
-    for (const a of w.witness || []) bonusLog.push([w.n, a, 'Witness vote for @hive3', 1]);
-    for (const a of w.trail || []) bonusLog.push([w.n, a, 'Follows the @pollenpatron curation trail', TRAIL_POINTS]);
-    for (const d of w.delegations || []) bonusLog.push([w.n, d.account, `${d.hp.toLocaleString('en-US')} HP delegated to the swarm`, d.points]);
-    for (const r of w.referrals || []) bonusLog.push([w.n, r.referrer, `brought @${r.voter} (${r.size}, ${r.hp.toLocaleString('en-US')} HP) to vote @hive3`, r.points]);
+    for (const a of w.witness || []) bonusLog.push([w.n, a, t('b_witness'), 1]);
+    for (const a of w.trail || []) bonusLog.push([w.n, a, t('b_trail'), TRAIL_POINTS]);
+    for (const d of w.delegations || []) bonusLog.push([w.n, d.account, t('b_deleg', { hp: num(d.hp) }), d.points]);
+    for (const r of w.referrals || []) bonusLog.push([w.n, r.referrer, t('b_ref', { v: r.voter, size: t(r.size), hp: num(r.hp) }), r.points]);
   }
   const mins = Math.max(1, Math.round(age / 60e3));
   await finish(weeks, rows, bonusLog, b.excluded || 0,
-    `updated ${mins} min ago on the swarm server (Hive API + HAFSQL) · <a href="?live=1">count live in your browser</a>`);
+    t('src_server', { m: mins, live: LIVE_URL }));
   return true;
 }
 
@@ -204,7 +348,7 @@ async function finish(weeks, rows, bonusLog, excludedCount, source) {
   // 7. draws of the completed weeks
   const winners = [];
   for (const w of weeks.filter(w => w.done)) {
-    status(`Drawing week ${w.n}…`, 90);
+    status(t('st_draw', { n: w.n }), 90);
     const b = await blockAfter(w.e);
     const won = await draw(Object.entries(rows).filter(([a]) => w.canWin.has(a)).map(([a, r]) => [a, r[w.n] || 0]), b.id, WINNERS);
     winners.push({ w, b, won });
@@ -213,40 +357,40 @@ async function finish(weeks, rows, bonusLog, excludedCount, source) {
   // 8. render
   const list = Object.entries(rows).map(([a, r]) => [a, r, Object.values(r).reduce((s, n) => s + n, 0)]).sort((x, y) => y[2] - x[2] || (x[0] < y[0] ? -1 : 1));
   const wins = new Map(); for (const x of winners) for (const v of x.won) wins.set(v.account, (wins.get(v.account) || 0) + 1);
-  $('board').innerHTML = list.length ? `<table><thead><tr><th>#</th><th>Pollinator</th>${weeks.map(w => `<th>Week ${w.n}${w.done ? '' : '<span class="pill live">live</span>'}</th>`).join('')}<th>Total</th></tr></thead><tbody>` +
-    list.map(([a, r, t], i) => `<tr class="${i < 3 ? 'top' : ''}"><td>${i + 1}</td><td>${user(a)}${wins.has(a) ? ' 🏆'.repeat(wins.get(a)) : ''}${weeks[weeks.length - 1].canWin.has(a) ? ' <span class="pill" title="Reblogged a swarm post this week: in the draw">🔁 in the draw</span>' : ''}</td>${weeks.map(w => `<td>${r[w.n] || 0}</td>`).join('')}<td class="total">${t}</td></tr>`).join('') +
-    '</tbody></table>' : '<p class="muted">No points yet this season: remember the weekly reblog of a swarm post!</p>';
+  $('board').innerHTML = list.length ? `<table><thead><tr><th>#</th><th>${t('th_poll')}</th>${weeks.map(w => `<th>${t('th_week', { n: w.n })}${w.done ? '' : `<span class="pill live">${t('live')}</span>`}</th>`).join('')}<th>${t('th_total')}</th></tr></thead><tbody>` +
+    list.map(([a, r, t], i) => `<tr class="${i < 3 ? 'top' : ''}"><td>${i + 1}</td><td>${user(a)}${wins.has(a) ? ' 🏆'.repeat(wins.get(a)) : ''}${weeks[weeks.length - 1].canWin.has(a) ? ` <span class="pill" title="${t('in_draw_title')}">${t('in_draw')}</span>` : ''}</td>${weeks.map(w => `<td>${r[w.n] || 0}</td>`).join('')}<td class="total">${t}</td></tr>`).join('') +
+    '</tbody></table>' : `<p class="muted">${t('no_points')}</p>`;
   if (winners.length) {
     $('winners').hidden = false;
-    $('winnerGrid').innerHTML = winners.map(x => `<div class="win"><b>Week ${x.w.n}</b> · ${day(x.w.s)} → ${day(x.w.e - 1000)}<br>` +
-      (x.won.length ? x.won.map((v, i) => `${i + 1}. ${user(v.account)} <span class="muted">ticket ${v.ticket} of ${v.of}</span>`).join('<br>') : '<span class="muted">No points that week.</span>') +
-      `<br><span class="muted">Block <a href="https://hiveblocks.com/b/${x.b.num}" target="_blank" rel="noopener">#${x.b.num}</a> · <code>${x.b.id}</code></span></div>`).join('');
+    $('winnerGrid').innerHTML = winners.map(x => `<div class="win"><b>${t('th_week', { n: x.w.n })}</b> · ${day(x.w.s)} → ${day(x.w.e - 1000)}<br>` +
+      (x.won.length ? x.won.map((v, i) => `${i + 1}. ${user(v.account)} <span class="muted">${t('ticket', { a: num(v.ticket), b: num(v.of) })}</span>`).join('<br>') : `<span class="muted">${t('no_week_points')}</span>`) +
+      `<br><span class="muted">${t('block')} <a href="https://hiveblocks.com/b/${x.b.num}" target="_blank" rel="noopener">#${x.b.num}</a> · <code>${x.b.id}</code></span></div>`).join('');
   }
   if (bonusLog.length) {
     $('bonusCard').hidden = false;
-    $('bonus').innerHTML = '<table><thead><tr><th>Week</th><th>Pollinator</th><th>Why</th><th>Points</th></tr></thead><tbody>' +
+    $('bonus').innerHTML = `<table><thead><tr><th>${t('week')}</th><th>${t('th_poll')}</th><th>${t('why')}</th><th>${t('points')}</th></tr></thead><tbody>` +
       bonusLog.sort((x, y) => x[0] - y[0]).map(([w, a, why, n]) => `<tr><td>${w}</td><td>${user(a)}</td><td style="text-align:left;white-space:normal">${esc(why)}</td><td>+${n}</td></tr>`).join('') + '</tbody></table>';
   }
   const excluded = excludedCount;
   const inDraw = weeks[weeks.length - 1].canWin.size;
   const next = new Date(Math.min(SEASON_START + WEEKS * WEEK, SEASON_START + Math.ceil((now - SEASON_START) / WEEK) * WEEK) + 30 * 60e3);
-  status(`${Object.keys(rows).length} pollinators with points · ${inDraw} in this week's draw (weekly reblog done)` + (excluded ? ` · ${excluded} supporters not counted (reputation/age/activity rules)` : '') +
-    ` · ${source} · next official count ${next.toUTCString().slice(0, 22)} UTC`, 100);
+  status(t('final', { n: num(Object.keys(rows).length), d: num(inDraw) }) + (excluded ? t('excl', { x: num(excluded) }) : '') +
+    ` · ${source}` + t('next', { t: utcTime(next) }), 100);
 }
 
 // ---- main -----------------------------------------------------------------------------------------------
 (async () => {
-  status('Loading the leaderboard…', 10);
+  status(t('st_loading'), 10);
   if (await fromBoard()) return;
   const now = Date.now();
-  if (now < SEASON_START) { status(`The season starts on ${day(SEASON_START)} (UTC).`, 100); return; }
+  if (now < SEASON_START) { status(t('st_start', { d: day(SEASON_START) }), 100); return; }
   const nWeeks = Math.min(WEEKS, Math.ceil((now - SEASON_START) / WEEK));
   const weeks = Array.from({ length: nWeeks }, (_, k) => {
     const s = SEASON_START + k * WEEK; return { n: k + 1, s, e: s + WEEK, done: s + WEEK <= now - 5 * 60e3 };
   });
 
   // 1. participants: everyone who upvoted, reblogged, voted @hive3 as witness or was named as a referrer
-  status('Finding the pollinators…', 5);
+  status(t('st_find'), 5);
   const posts = (await pool(FAMILY, 4, f => rootPosts(f, SEASON_START - 120 * DAY))).flat();
   const cand = new Set(), refs = new Map(), votesBy = new Map();
   await pool(posts, 6, async p => {
@@ -276,10 +420,10 @@ async function finish(weeks, rows, bonusLog, excludedCount, source) {
   }
   for (const x of [...FAMILY, ...LEASE_EXCLUDE]) cand.delete(x);
   const names = [...cand].sort();
-  if (!names.length) { status('No pollinators yet: upvote, reblog or vote @hive3 as witness to be the first!', 100); $('board').innerHTML = '<p class="muted">No pollinators yet.</p>'; return; }
+  if (!names.length) { status(t('st_none'), 100); $('board').innerHTML = `<p class="muted">${t('none_short')}</p>`; return; }
 
   // 2. eligibility
-  status(`Checking ${names.length} pollinators…`, 12);
+  status(t('st_check', { n: num(names.length) }), 12);
   const profile = {};
   await pool(names, 6, async a => { profile[a] = await rpc('bridge.get_profile', { account: a }).catch(() => null); });
   const okBase = a => { const p = profile[a]; if (!p) return false;
@@ -287,7 +431,7 @@ async function finish(weeks, rows, bonusLog, excludedCount, source) {
   const base = names.filter(okBase);
 
   // 3. reblogs of swarm posts, still in place
-  status('Reading reblogs…', 22);
+  status(t('st_reblogs'), 22);
   const reblogs = {}, still = new Map();
   await pool(base, 4, async a => {
     const ops = await history(a, 2 ** 18, SEASON_START);
@@ -304,14 +448,14 @@ async function finish(weeks, rows, bonusLog, excludedCount, source) {
   });
 
   // 4. 100% upvotes on swarm root posts
-  status('Reading votes on swarm posts…', 45);
+  status(t('st_votes'), 45);
   const votes = [];
   const baseSet = new Set(base);
   for (const p of posts) for (const v of votesBy.get(`${p.author}/${p.permlink}`) || [])
     if (baseSet.has(v.voter) && v.percent === 10000) votes.push({ voter: v.voter, t: ts(v.time), created: ts(p.created), id: `${p.author}/${p.permlink}` });
 
   // 5. witness votes, referrals, delegations
-  status('Reading witness votes and delegations…', 70);
+  status(t('st_witness'), 70);
   const dgp = await rpc('condenser_api.get_dynamic_global_properties', []);
   const hp = v => parseFloat(v) * parseFloat(dgp.total_vesting_fund_hive) / parseFloat(dgp.total_vesting_shares);
   const accs = {};
@@ -334,7 +478,7 @@ async function finish(weeks, rows, bonusLog, excludedCount, source) {
   });
 
   // 6. points week by week
-  status('Counting points…', 82);
+  status(t('st_count'), 82);
   const rows = {}; const witnessGiven = new Set(), referred = new Set(); const bonusLog = [];
   for (const w of weeks) {
     const elig = base;
@@ -345,20 +489,20 @@ async function finish(weeks, rows, bonusLog, excludedCount, source) {
       const ids = new Set(reblogs[a].filter(r => r.t >= w.s && r.t < w.e).map(r => 'rb:' + r.id));
       for (const v of votes) if (v.voter === a && v.t >= w.s && v.t < w.e && v.t - v.created <= VOTE_WINDOW) ids.add(v.id);
       let pts = Math.min(MAX_GRAINS, ids.size);
-      if (!witnessGiven.has(a) && accs[a] && accs[a].witness_votes.includes(WITNESS)) { pts += 1; witnessGiven.add(a); bonusLog.push([w.n, a, 'Witness vote for @hive3', 1]); }
+      if (!witnessGiven.has(a) && accs[a] && accs[a].witness_votes.includes(WITNESS)) { pts += 1; witnessGiven.add(a); bonusLog.push([w.n, a, t('b_witness'), 1]); }
       const dl = (deleg[a] || []).filter(d => d.t <= w.s + DELEGATION_BY), tot = dl.reduce((s, d) => s + d.hp, 0);
       const dt = DELEGATION.find(([min]) => tot >= min);
-      if (trail.has(a)) { pts += TRAIL_POINTS; bonusLog.push([w.n, a, 'Follows the @pollenpatron curation trail', TRAIL_POINTS]); }
-      if (dt && w.s + DELEGATION_BY <= now) { pts += dt[1]; bonusLog.push([w.n, a, `${Math.round(tot).toLocaleString('en-US')} HP delegated to the swarm`, dt[1]]); }
+      if (trail.has(a)) { pts += TRAIL_POINTS; bonusLog.push([w.n, a, t('b_trail'), TRAIL_POINTS]); }
+      if (dt && w.s + DELEGATION_BY <= now) { pts += dt[1]; bonusLog.push([w.n, a, t('b_deleg', { hp: num(Math.round(tot)) }), dt[1]]); }
       if (pts > 0 || rows[a]) (rows[a] = rows[a] || {})[w.n] = pts;
     }
     for (const r of refInfo) if (!referred.has(r.voter) && r.t >= w.s && r.t < w.e && el.has(r.referrer)) {
       referred.add(r.voter); (rows[r.referrer] = rows[r.referrer] || {})[w.n] = (rows[r.referrer][w.n] || 0) + r.points;
-      bonusLog.push([w.n, r.referrer, `brought @${r.voter} (${r.size}, ${Math.round(r.hp).toLocaleString('en-US')} HP) to vote @hive3`, r.points]);
+      bonusLog.push([w.n, r.referrer, t('b_ref', { v: r.voter, size: t(r.size), hp: num(Math.round(r.hp)) }), r.points]);
     }
   }
-  await finish(weeks, rows, bonusLog, names.length - Object.keys(rows).length, `counted live in your browser · ${new Date().toUTCString().slice(5, 22)} UTC`);
-})().catch(e => status('Could not read the chain right now: ' + esc(e.message) + '. Reload the page in a minute.', 100));
+  await finish(weeks, rows, bonusLog, names.length - Object.keys(rows).length, t('src_live', { t: utcTime(new Date()) }));
+})().catch(e => status(t('st_error', { e: esc(e.message) }), 100));
 </script>
 </body>
 </html>
