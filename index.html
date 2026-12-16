@@ -44,9 +44,9 @@
   <div class="card">
     <div id="status">Reading the Hive blockchain…</div>
     <div class="bar"><div id="progress"></div></div>
-    <p class="muted" style="margin:10px 0 0">Everything on this page is computed right now, in your browser, from public chain data, with the same rules as the official count.
-      The official result is the one published every Monday at 00:30 UTC by <a href="https://peakd.com/@beecounter">beecounter</a>.
-      HP delegated to the swarm is counted in the official result (it needs a database this page can't reach).</p>
+    <p class="muted" style="margin:10px 0 0">This leaderboard is recomputed every hour on the swarm server from public chain data (Hive API + HAFSQL), with the same code and rules as the official count, delegations included.
+      Want to check it yourself? <a href="?live=1">Count it live in your browser</a> (slower, and without delegation points, which need the HAFSQL database).
+      The official result is the one published every Monday at 00:30 UTC by <a href="https://peakd.com/@beecounter">beecounter</a>.</p>
   </div>
   <div class="card" id="winners" hidden><h2>🏆 Weekly winners</h2><div class="grid" id="winnerGrid"></div></div>
   <div class="card"><h2>🐝 Season leaderboard</h2><div class="scroll" id="board"><p class="muted">Loading…</p></div></div>
